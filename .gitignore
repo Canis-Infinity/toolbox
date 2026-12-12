@@ -8,6 +8,8 @@ playwright-report/
 .env
 .env.local
 npm-debug.log*
+__pycache__/
+*.pyc
 
 # Hand-written service worker and fallback are source files.
 !/public/sw.js
@@ -17,3 +19,5 @@ npm-debug.log*
 
 # Generated from scripts/offline-page.jsx and the shared shadcn theme.
 /public/offline.html
+
+/public/pdfjs/

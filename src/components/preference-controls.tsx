@@ -4,6 +4,7 @@ import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { TW, US } from "country-flag-icons/react/3x2";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -43,8 +44,10 @@ function LanguageSelect({ className }: { className?: string }) {
 function useThemeOptions() {
   const t = useTranslations("common");
   const { theme, resolvedTheme, setTheme } = useTheme();
-  const selectedTheme = theme === "light" || theme === "dark" ? theme : "system";
-  const isDark = resolvedTheme === "dark";
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const selectedTheme = mounted && (theme === "light" || theme === "dark") ? theme : "system";
+  const isDark = mounted && resolvedTheme === "dark";
   const options = [
     { value: "light", label: t("lightTheme"), detail: undefined, Icon: Sun },
     {

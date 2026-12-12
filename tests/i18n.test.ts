@@ -5,7 +5,7 @@ import { tools } from "@/lib/tools/registry";
 
 describe("translations", () => {
   it("keeps shared interface namespaces in sync", () => {
-    for (const namespace of ["common", "home", "workbench", "action"] as const) {
+    for (const namespace of ["common", "home", "workbench", "action", "diagram", "sharing", "files", "svg"] as const) {
       expect(Object.keys(en[namespace]).sort()).toEqual(Object.keys(zhTw[namespace]).sort());
     }
   });

@@ -1,4 +1,8 @@
 export type ToolCategory =
+  | "database"
+  | "web"
+  | "files"
+  | "pdf"
   | "json"
   | "structured-data"
   | "encoding"
@@ -9,7 +13,15 @@ export type ToolCategory =
   | "code"
   | "text";
 
-export type ToolAction = "format" | "minify" | "validate" | "convert" | "decode" | "encode" | "generate" | "hash";
+export type ToolAction =
+  | "format"
+  | "minify"
+  | "validate"
+  | "convert"
+  | "decode"
+  | "encode"
+  | "generate"
+  | "hash";
 
 export type ToolDefinition = {
   slug: string;
@@ -19,11 +31,12 @@ export type ToolDefinition = {
   tags: string[];
   aliases: string[];
   priority: number;
-  localOnly: true;
+  localOnly: boolean;
   actions: ToolAction[];
   inputLanguage: string;
   outputLanguage: string;
   countUsage: boolean;
+  execution: "text" | "interactive";
   example: string;
 };
 

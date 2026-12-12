@@ -1,6 +1,6 @@
 # Developer Tools 工程師工具箱
 
-Developer Tools 是 `toolbox` 根目錄下的開源免費工具箱，整合通用程式碼、JSON、YAML、Encoding、Color、JWT、Hash、日期與文字工具。所有輸入與輸出都只在使用者裝置上處理，不上傳到後端、不寫入 URL，也不記錄 secret 或 token。
+Developer Tools 是 `toolbox` 根目錄下的開源免費工具箱，整合程式碼、資料視覺化、編碼、色彩、日期、分享偵錯與檔案工具。文字、JSON、DBML、SVG 與圖片轉換在使用者裝置上處理；分享偵錯由伺服器抓取公開網址，文件、影音與 PDF 工具會暫時上傳處理並於完成後清除檔案。各工具介面會標示處理方式，不記錄 secret、token 或 PDF 密碼。
 
 ## 技術棧
 
@@ -28,6 +28,9 @@ Developer Tools 是 `toolbox` 根目錄下的開源免費工具箱，整合通�
 - Hash / Crypto：Hash Generator、HMAC Generator、Random Secret Generator
 - Date / Time：Unix to Date、Date to Unix、ISO Date Formatter、Timezone Display
 - Text：Case Converter、Slug Generator、Word / Character / Byte Counter、UUID Generator
+- 視覺化：JSON Formatter 節點圖、DBML 資料表關聯圖、SVG 編輯／最佳化與元件輸出
+- Web：Sharing Debugger（HTTP、重新導向、Open Graph、Twitter 預覽）
+- Files：Image Converter（PNG／JPEG／WebP／ICO／BMP）、Document Converter、Video / Audio Converter、PDF 縮圖合併／拆分／擷取／拖曳排序／旋轉／密碼解密
 
 所有工具由 `src/lib/tools/registry.ts` 統一註冊，頁面、Sidebar、Command Palette、SEO 與 sitemap 都讀取同一份 registry。
 
@@ -60,10 +63,10 @@ http://localhost:6011
 在 `C:\nginx-1.18.0\react\iistw.com\toolbox` 直接執行：
 
 ```bash
-docker compose up -d --force-recreate
+docker compose up -d --build
 ```
 
-Compose 直接使用 `node:24-alpine`，掛載專案目錄、`node_modules` 與 `.next` 具名 volume。容器啟動時會安裝完整依賴、執行 production build、移除 dev dependencies，再以 `next start` 啟動網站。Container name 為 `iistw-toolbox`，內外 port 固定 `6011:6011`。
+Compose 使用專案 Dockerfile，在建置時安裝轉換引擎與依賴、產生 production build，執行時以非 root 使用者啟動 `next start`。檔案轉換引擎包含 LibreOffice、FFmpeg、Python 與 pypdf。Container name 為 `iistw-toolbox`，內外 port 固定 `6011:6011`；不再掛載原始碼與依賴 volume。
 
 ## 測試與驗證
 
@@ -147,9 +150,11 @@ Formatter / converter 輸出以共用 `CodeBlock` 呈現，顯示 language label
 
 ## 新增工具步驟
 
+新增的 JSON／DB 視覺化、SVG、分享偵錯與檔案轉換功能，請參考 [功能與部署說明](docs/file-tools.md)。檔案工具需要新的 Docker image（包含 LibreOffice、FFmpeg、Python），使用 `docker compose up -d --build` 建置。圖片／SVG／JSON／DBML 在本機處理；分享偵錯及文件／影音／PDF 工具會在各自介面說明伺服器處理方式。
+
 1. 在 `src/lib/tools/registry.ts` 新增唯一 slug、category、actions、language、example 與 metadata。
 2. 在 `src/lib/tools/*` 新增或擴充純函式邏輯。
-3. 讓 `src/lib/tools/execute.ts` 路由到新工具。
+3. 純文字工具由 `src/lib/tools/execute.ts` 路由；專用互動介面設定 `execution: "interactive"` 並由 `ToolWorkbench` 路由。
 4. 補 unit tests，並確認 registry 中啟用工具都有測試案例。
 5. 確認 Command Palette、Sidebar、tool page、sitemap 與 metadata 自動出現。
 6. 執行 `npm run lint && npm run typecheck && npm test && npm run build`。

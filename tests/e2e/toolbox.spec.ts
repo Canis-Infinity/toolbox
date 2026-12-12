@@ -109,6 +109,7 @@ test("sidebar categories expand into native submenu links", async ({ page }) => 
   const sidebar = page.locator('[data-sidebar="sidebar"]:visible');
   const category = sidebar.getByRole("button", { name: /JSON 工具|JSON Tools/i });
   await expect(category).toBeVisible();
+  await category.click();
   await expect(page.locator('[data-sidebar="menu-sub-button"][href="/tools/json-formatter"]:visible')).toBeVisible();
   await sidebar.getByRole("button", { name: /色彩|Color/i }).click();
   await sidebar.getByRole("button", { name: /文字|Text/i }).click();
@@ -147,6 +148,10 @@ test("command trigger keeps the compact shadcn small-button height", async ({ pa
 test("command palette opens", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 1280) < 768, "Command Palette is intentionally desktop-only.");
   await page.goto("/");
+  // Ensure the server-rendered header has hydrated before testing its shortcut.
+  await page.getByRole("button", { name: /搜尋工具|Search tools/i }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.keyboard.press(process.platform === "darwin" ? "Meta+K" : "Control+K");
   await page.getByPlaceholder(/搜尋/).fill("base64");
   await page.getByRole("dialog").getByText(/Base64 編碼|Base64 Encode/).click();
