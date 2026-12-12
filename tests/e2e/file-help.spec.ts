@@ -22,7 +22,7 @@ for (const slug of [
   });
 }
 
-test("all tools groups categories and keeps multiple groups open", async ({
+test("all tools groups categories and opens only one group at a time", async ({
   page,
 }) => {
   await page.goto("/tools");
@@ -33,7 +33,8 @@ test("all tools groups categories and keeps multiple groups open", async ({
   await json.click();
   await expect(main.getByRole("link", { name: /JSON 格式化/ })).toBeVisible();
   await pdf.click();
-  await expect(json).toHaveAttribute("aria-expanded", "true");
+  await expect(json).toHaveAttribute("aria-expanded", "false");
+  await expect(main.getByRole("link", { name: /JSON 格式化/ })).not.toBeVisible();
   await expect(main.getByRole("link", { name: /合併 PDF/ })).toBeVisible();
   await expect(main.locator('a[href="/tools/pdf-merge"]')).toHaveCount(1);
   await pdf.click();

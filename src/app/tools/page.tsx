@@ -22,7 +22,7 @@ export default async function ToolsPage() {
   return (
     <div className="grid min-w-0 gap-6">
       <h1 className="text-3xl font-semibold">{t("allTools")}</h1>
-      <Accordion multiple className="min-w-0">
+      <Accordion className="min-w-0">
         {(Object.keys(categories) as ToolCategory[]).map((category) => {
           const categoryTools = getToolsByCategory(category);
           if (!categoryTools.length) return null;
