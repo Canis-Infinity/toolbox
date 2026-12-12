@@ -103,6 +103,10 @@ Unit test 以 registry 為基準，要求每一個啟用工具都有正常輸入
 
 ## UI 操作
 
+- 首頁為介紹頁，說明工具用途、資料處理方式與使用流程，僅保留「開始使用」作為內容區入口。
+
+- 全部工具頁以 shadcn Base Accordion 依既有分類整理，顯示分類圖示與工具數量，可同時展開多個分類。
+
 - Sidebar 完整使用 shadcn 官方 `SidebarProvider`、`SidebarHeader`、`SidebarContent`、`SidebarGroup`、`SidebarMenuSub`、`SidebarFooter`、`SidebarRail` 與 `SidebarInset` 組合，分類工具顯示為巢狀選單。
 - 桌機 Command Palette 使用 shadcn 官方 `command` / `CommandDialog`，按 `Ctrl/Cmd+K` 開啟；除工具搜尋外，也可切換語言與主題，目前選項會顯示勾號。手機不載入 Command Palette 介面。
 - Breadcrumb、Alert、Alert Dialog、Dialog、Empty、Skeleton、Slider、Button、Textarea、Badge、Tooltip 與 Select 皆使用 shadcn 官方 Base UI 版本。
