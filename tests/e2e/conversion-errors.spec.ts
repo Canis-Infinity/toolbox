@@ -27,7 +27,7 @@ for (const locale of ["zh-TW", "en"]) {
         exact: true,
       })
       .click();
-    const notification = page.locator("[data-sonner-toast]");
+    const notification = page.locator('[data-slot="toast"]');
     await expect(notification).toBeVisible();
     await expect(notification).toContainText(
       locale === "zh-TW" ? "來源檔案沒有影像" : "video"

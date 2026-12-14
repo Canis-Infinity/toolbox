@@ -1,6 +1,6 @@
 "use client";
 
-import { toast } from "sonner";
+import { toast } from "@/components/ui/toast";
 import { fileErrorCode } from "@/lib/file-errors";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -144,7 +144,9 @@ export function FileWorkbench({ tool }: { tool: ToolDefinition }) {
       }
     } catch (error) {
       if (!abort.signal.aborted)
-        toast.error(t("failed"), {
+        toast.add({
+          type: "error",
+          title: t("failed"),
           description: t(`errors.${fileErrorCode(error)}`),
         });
     } finally {

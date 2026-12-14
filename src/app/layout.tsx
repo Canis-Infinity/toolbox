@@ -1,4 +1,4 @@
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toast";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
@@ -116,7 +116,7 @@ export default async function RootLayout({
             <UsageProvider>
               <TooltipProvider>
                 <AppShell>{children}</AppShell>
-                <Toaster position="top-right" closeButton />
+                <Toaster />
               </TooltipProvider>
             </UsageProvider>
           </ThemeProvider>
