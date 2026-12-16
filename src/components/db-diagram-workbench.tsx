@@ -1,8 +1,9 @@
 "use client";
 
+import { useActionScope } from "@/components/ui/action-scope";
 import { afterNextPaint } from "@/lib/next-paint";
 import { ActionButton } from "@/components/ui/action-button";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { DB_EXAMPLE } from "@/lib/tools/db-example";
 import { DiagramCanvas } from "./diagram-canvas";
@@ -21,26 +22,21 @@ export function DbDiagramWorkbench({ tool }: { tool: ToolDefinition }) {
   const [result, setResult] = useState<{ graph?: Diagram; error?: string }>({});
   const [pending, setPending] = useState(false);
   const { recordUsage } = useUsage();
-  const revision = useRef<symbol | null>(null);
-  useEffect(() => {
-    return () => {
-      revision.current = null;
-    };
-  }, []);
+  const { getSignal, cancel } = useActionScope();
 
   const generate = async () => {
     if (pending || !input.trim()) return;
-    const request = Symbol();
-    revision.current = request;
+    const signal = getSignal();
     setPending(true);
     try {
       await afterNextPaint();
+      if (signal.aborted) return;
       const { dbDiagram } = await import("@/lib/tools/db-diagram");
-      if (request !== revision.current) return;
+      if (signal.aborted) return;
       const graph = dbDiagram(input);
       setResult({ graph });
     } catch (error) {
-      if (request !== revision.current) return;
+      if (signal.aborted) return;
       const detail = error as { diags?: { message: string }[] };
       setResult({
         error:
@@ -48,11 +44,11 @@ export function DbDiagramWorkbench({ tool }: { tool: ToolDefinition }) {
           (error instanceof Error ? error.message : String(error)),
       });
     } finally {
-      if (request === revision.current) setPending(false);
+      if (!signal.aborted) setPending(false);
     }
   };
   const change = (value: string) => {
-    revision.current = null;
+    cancel();
     setPending(false);
     setResult({});
     setInput(value);

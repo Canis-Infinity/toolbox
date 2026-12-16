@@ -150,6 +150,13 @@ describe("registered tools", () => {
 });
 
 describe("tool execution", () => {
+  it("stops before invoking a formatter when cancelled during module loading", async () => {
+    const controller = new AbortController();
+    const result = executeTool("code-formatter", "let x=1", {}, controller.signal);
+    controller.abort(new Error("Cancelled"));
+    await expect(result).resolves.toEqual({ ok: false, message: "Cancelled" });
+  });
+
   it.each(
     tools
       .filter((tool) => tool.execution === "text")

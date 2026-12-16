@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionScopeProvider, useActionScope } from "@/components/ui/action-scope";
 import { afterNextPaint } from "@/lib/next-paint";
 import { ActionButton } from "@/components/ui/action-button";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
@@ -200,6 +201,14 @@ const FileWorkbench = dynamic(
 );
 
 export function ToolWorkbench({ tool }: { tool: ToolDefinition }) {
+  return (
+    <ActionScopeProvider key={tool.slug}>
+      <WorkbenchContent tool={tool} />
+    </ActionScopeProvider>
+  );
+}
+
+function WorkbenchContent({ tool }: { tool: ToolDefinition }) {
   if (tool.category === "pdf")
     return <PdfWorkbench key={tool.slug} slug={tool.slug} />;
   if (tool.category === "files")
@@ -211,6 +220,8 @@ export function ToolWorkbench({ tool }: { tool: ToolDefinition }) {
 }
 
 function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
+  const { getSignal, cancel } = useActionScope();
+  const [running, setRunning] = useState(false);
   const copy = useCopyToClipboard();
   const locale = useLocale();
   const t = useTranslations("workbench");
@@ -263,8 +274,13 @@ function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
       : tool.example;
 
   const run = async (value = input) => {
+    const signal = getSignal();
+    setRunning(true);
     await afterNextPaint();
-    const next = await executeTool(tool.slug, value, options);
+    if (signal.aborted) return;
+    const next = await executeTool(tool.slug, value, options, signal);
+    if (signal.aborted) return;
+    setRunning(false);
     if (next.ok) {
       setResult(next);
       setError(null);
@@ -276,6 +292,8 @@ function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
   };
 
   const clear = () => {
+    cancel();
+    setRunning(false);
     setInput("");
     setResult(null);
     setError(null);
@@ -450,14 +468,21 @@ function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
             ) : null}
             <AlertDialog
               open={clearDialogOpen}
-              onOpenChange={setClearDialogOpen}
+              onOpenChange={(open) => {
+                if (open && running) {
+                  clear();
+                  return;
+                }
+                if (open) cancel();
+                setClearDialogOpen(open);
+              }}
             >
               <AlertDialogTrigger
                 render={
                   <Button
                     variant="outline"
                     type="button"
-                    disabled={!input && !result && !error}
+                    disabled={!running && !input && !result && !error}
                   />
                 }
               >

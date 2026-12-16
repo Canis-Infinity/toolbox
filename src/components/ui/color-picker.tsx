@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionScope } from "@/components/ui/action-scope";
 import { ActionButton } from "@/components/ui/action-button";
 import { mergeProps } from "@base-ui/react/merge-props";
 import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
@@ -1109,14 +1110,16 @@ function ColorPickerEyeDropper(props: React.ComponentProps<typeof Button>) {
 
   const isDisabled = disabled || context.disabled;
 
+  const { getSignal } = useActionScope();
   const onEyeDropper = React.useCallback(async () => {
     if (!window.EyeDropper) return;
+    const signal = getSignal();
 
     try {
       const eyeDropper = new window.EyeDropper();
-      const result = await eyeDropper.open();
+      const result = await eyeDropper.open({ signal });
 
-      if (result.sRGBHex) {
+      if (!signal.aborted && result.sRGBHex) {
         const currentAlpha = color?.a ?? 1;
         const newColor = hexToRgb(result.sRGBHex, currentAlpha);
         const newHsv = rgbToHsv(newColor);
@@ -1124,9 +1127,9 @@ function ColorPickerEyeDropper(props: React.ComponentProps<typeof Button>) {
         store.setHsv(newHsv);
       }
     } catch (error) {
-      console.warn("EyeDropper error:", error);
+      if (!signal.aborted) console.warn("EyeDropper error:", error);
     }
-  }, [color, store]);
+  }, [color, getSignal, store]);
 
   const hasEyeDropper = typeof window !== "undefined" && !!window.EyeDropper;
 

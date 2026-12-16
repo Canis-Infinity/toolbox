@@ -335,7 +335,7 @@ export function PdfWorkbench({ slug }: { slug: string }) {
         </ActionButton>
         <Button
           variant="outline"
-          disabled={model.busy || !model.files.length}
+          disabled={!model.busy && !model.files.length}
           onClick={model.clear}
         >
           {t("clear")}

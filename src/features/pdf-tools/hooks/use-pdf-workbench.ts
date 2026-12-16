@@ -1,4 +1,5 @@
 "use client";
+import { useActionScope } from "@/components/ui/action-scope";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { openPdf } from "../services/pdf-preview";
@@ -144,8 +145,13 @@ export function usePdfWorkbench(action: string) {
     }
     return false;
   };
+  const { cancel: cancelActions } = useActionScope();
   const cancel = () => {
+    cancelActions();
     controller.current?.abort();
+    controller.current = null;
+    setBusy(false);
+    setLoading(false);
     password.cancel();
   };
   const clear = () => {

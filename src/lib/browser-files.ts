@@ -19,12 +19,17 @@ export async function rasterize(
   width?: number,
   height?: number,
   quality = 0.9,
+  signal?: AbortSignal,
 ): Promise<Blob> {
+  signal?.throwIfAborted();
+  const image = new Image();
+  const stop = () => image.removeAttribute("src");
+  signal?.addEventListener("abort", stop);
   const url = URL.createObjectURL(blob);
   try {
-    const image = new Image();
     image.src = url;
     await image.decode();
+    signal?.throwIfAborted();
     const w =
       width ??
       (height
@@ -65,6 +70,7 @@ export async function rasterize(
     if (format === "ico") {
       const frames = [];
       for (const size of [16, 32, 48, 64, 128, 256]) {
+        signal?.throwIfAborted();
         const icon = document.createElement("canvas");
         icon.width = icon.height = size;
         const ctx = icon.getContext("2d");
@@ -102,6 +108,7 @@ export async function rasterize(
       ),
     );
   } finally {
+    signal?.removeEventListener("abort", stop);
     URL.revokeObjectURL(url);
   }
 }

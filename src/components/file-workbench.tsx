@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionScope } from "@/components/ui/action-scope";
 import { ActionButton } from "@/components/ui/action-button";
 import { toast } from "@/components/ui/toast";
 import { fileErrorCode } from "@/lib/file-errors";
@@ -86,8 +87,12 @@ export function FileWorkbench({ tool }: { tool: ToolDefinition }) {
     setOutput(null);
     setError("");
   };
+  const { cancel: cancelActions } = useActionScope();
   const cancel = () => {
+    cancelActions();
     controller.current?.abort();
+    controller.current = null;
+    setBusy(false);
     password.cancel();
   };
   const run = async () => {
@@ -113,7 +118,8 @@ export function FileWorkbench({ tool }: { tool: ToolDefinition }) {
           selectedTarget,
           width ? Number(width) : undefined,
           height ? Number(height) : undefined,
-          quality / 100
+          quality / 100,
+          abort.signal
         );
         name = `${file.name.replace(/\.[^.]+$/, "")}.${
           selectedTarget === "jpeg" ? "jpg" : selectedTarget
@@ -279,8 +285,9 @@ export function FileWorkbench({ tool }: { tool: ToolDefinition }) {
             ) : null}
             <Button
               variant="outline"
-              disabled={busy || !files.length}
+              disabled={!files.length && !busy}
               onClick={() => {
+                cancel();
                 setFiles([]);
                 resetResult();
               }}

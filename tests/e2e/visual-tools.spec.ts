@@ -128,6 +128,86 @@ test("JSON graph updates, collapses and displays syntax errors", async ({
   await expect(page.getByRole("tabpanel")).toHaveCount(1);
 });
 
+test("clear cancels pending formatting and permits an immediate retry", async ({
+  page,
+}) => {
+  await page.goto("/tools/code-formatter");
+  const input = page.getByRole("textbox", { name: /輸入|Input/i });
+  const format = page.getByRole("button", { name: /^(格式化|Format)$/ });
+  await input.fill("const oldValue=1");
+  let resume!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route("**/*.js*", async (route) => {
+    await ready;
+    await route.continue();
+  });
+  try {
+    await format.click();
+    await expect(format.locator('[data-slot="spinner"]')).toBeVisible();
+    await page.getByRole("button", { name: /^(清除|Clear)$/ }).click();
+    await expect(format.locator('[data-slot="spinner"]')).toHaveCount(0);
+    await expect(input).toHaveValue("");
+    await input.fill("const newValue=2");
+    await format.click();
+  } finally {
+    resume();
+  }
+  const output = page.getByLabel(/javascript output/i);
+  await expect(output).toContainText("const newValue = 2;");
+  await expect(output).not.toContainText("oldValue");
+});
+
+for (const slug of ["document-converter", "pdf-reorder"]) {
+  test(`clear interrupts ${slug} and removes pending feedback`, async ({
+    page,
+  }) => {
+    await page.goto(`/tools/${slug}`);
+    await page.evaluate(() => {
+      const original = window.fetch;
+      window.fetch = (url, init) => {
+        if (url !== "/api/file-tools") return original(url, init);
+        document.body.dataset.conversion = "started";
+        return new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            document.body.dataset.conversion = "aborted";
+            reject(new DOMException("Cancelled", "AbortError"));
+          });
+        });
+      };
+    });
+    const file = page.locator('input[type="file"]');
+    if (slug === "pdf-reorder") {
+      await file.setInputFiles("tests/fixtures/pages.pdf");
+      await expect(page.getByTestId("pdf-page-card")).toHaveCount(3);
+    } else {
+      await file.setInputFiles({
+        name: "report.xlsx",
+        mimeType: "application/octet-stream",
+        buffer: Buffer.from("test"),
+      });
+    }
+    await page
+      .getByRole("button", {
+        name: /開始處理|^Convert$|完成並產生檔案|Finish and create file/,
+      })
+      .click();
+    await expect(page.locator("body")).toHaveAttribute(
+      "data-conversion",
+      "started",
+    );
+    await page.getByRole("button", { name: /^(清除|Clear)$/ }).click();
+    await expect(page.locator("body")).toHaveAttribute(
+      "data-conversion",
+      "aborted",
+    );
+    await expect(page.locator('button [data-slot="spinner"]')).toHaveCount(0);
+    await expect(page.locator('[data-slot="file-upload-item"]')).toHaveCount(0);
+    await expect(page.getByTestId("pdf-page-card")).toHaveCount(0);
+  });
+}
+
 test("code formatter shows a spinner while loading and reports copy results", async ({ page }) => {
   await page.goto("/tools/code-formatter");
   await page.getByRole("button", { name: /範例|Example/ }).click();

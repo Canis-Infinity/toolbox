@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionScope } from "@/components/ui/action-scope";
 import { afterNextPaint } from "@/lib/next-paint";
 import { ActionButton } from "@/components/ui/action-button";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
@@ -22,6 +23,7 @@ import {
 import { downloadBlob, rasterize } from "@/lib/browser-files";
 
 export function SvgWorkbench() {
+  const { getSignal, cancel } = useActionScope();
   const copy = useCopyToClipboard();
   const t = useTranslations("svg"),
     w = useTranslations("workbench");
@@ -69,11 +71,14 @@ export function SvgWorkbench() {
     }
   };
   const optimize = async (pretty: boolean) => {
+    const signal = getSignal();
     setBusy(true);
     setError("");
     try {
       await afterNextPaint();
+      if (signal.aborted) return;
       const { optimize } = await import("svgo/browser");
+      if (signal.aborted) return;
       const output = optimize(source, {
         multipass: !pretty,
         plugins: pretty ? [] : ["preset-default"],
@@ -88,9 +93,9 @@ export function SvgWorkbench() {
         )}%)`,
       );
     } catch (error) {
-      setError(String(error));
+      if (!signal.aborted) setError(String(error));
     } finally {
-      setBusy(false);
+      if (!signal.aborted) setBusy(false);
     }
   };
   return (
@@ -124,8 +129,10 @@ export function SvgWorkbench() {
         </Button>
         <Button
           variant="outline"
-          disabled={!input}
+          disabled={!input && !uploaded.length && !busy}
           onClick={() => {
+            cancel();
+            setBusy(false);
             setUploaded([]);
             load("");
           }}
@@ -141,12 +148,18 @@ export function SvgWorkbench() {
         disabled={busy}
         onError={setError}
         onChange={(files) => {
+          cancel();
+          const signal = getSignal();
           setUploaded(files);
           if (files[0])
             void files[0]
               .text()
-              .then(load)
-              .catch((error) => setError(String(error)));
+              .then((value) => {
+                if (!signal.aborted) load(value);
+              })
+              .catch((error) => {
+                if (!signal.aborted) setError(String(error));
+              });
           else load("");
         }}
       />
@@ -304,21 +317,22 @@ export function SvgWorkbench() {
                   <ActionButton
                     disabled={busy}
                     onClick={async () => {
+                      const signal = getSignal();
                       setBusy(true);
                       try {
-                        downloadBlob(
-                          await rasterize(
-                            new Blob([source], { type: "image/svg+xml" }),
-                            "png",
-                            size.width,
-                            size.height,
-                          ),
-                          "image.png",
+                        const png = await rasterize(
+                          new Blob([source], { type: "image/svg+xml" }),
+                          "png",
+                          size.width,
+                          size.height,
+                          undefined,
+                          signal,
                         );
+                        if (!signal.aborted) downloadBlob(png, "image.png");
                       } catch (error) {
-                        setError(String(error));
+                        if (!signal.aborted) setError(String(error));
                       } finally {
-                        setBusy(false);
+                        if (!signal.aborted) setBusy(false);
                       }
                     }}
                   >

@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionScope } from "@/components/ui/action-scope";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Button } from "./button";
 import { Spinner } from "./spinner";
@@ -15,10 +16,20 @@ export function ActionButton({
   className,
   ...props
 }: ComponentProps<typeof Button> & { busy?: boolean }) {
-  const [pending, setPending] = useState(false);
+  const { getSignal } = useActionScope();
+  const [pending, setPending] = useState<AbortSignal | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const active = busy || pending;
+  useEffect(() => {
+    if (!pending) return;
+    const reset = () => setPending(null);
+    if (pending.aborted) reset();
+    else pending.addEventListener("abort", reset);
+    return () => {
+      pending.removeEventListener("abort", reset);
+      clearTimeout(timer.current);
+    };
+  }, [pending]);
+  const active = busy || pending !== null;
 
   return (
     <Button
@@ -33,16 +44,19 @@ export function ActionButton({
         onClick &&
         (async (event) => {
           if (active) return;
-          setPending(true);
+          const signal = getSignal();
+          setPending(signal);
           // Keep fast actions visible without delaying clipboard or download access.
           const start = performance.now();
           try {
             await onClick(event);
           } finally {
             const remaining = MIN_FEEDBACK_MS - (performance.now() - start);
-            if (remaining > 0)
-              timer.current = setTimeout(() => setPending(false), remaining);
-            else setPending(false);
+            if (!signal.aborted) {
+              if (remaining > 0)
+                timer.current = setTimeout(() => setPending(null), remaining);
+              else setPending(null);
+            }
           }
         })
       }
