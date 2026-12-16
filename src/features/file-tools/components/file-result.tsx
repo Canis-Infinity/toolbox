@@ -21,7 +21,7 @@ import {
   DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { downloadBlob } from "@/lib/browser-files";
+import { useDownload } from "@/hooks/use-download";
 export function FileResult({
   blob,
   name,
@@ -31,6 +31,7 @@ export function FileResult({
   name: string;
   previewUrl?: string;
 }) {
+  const { download } = useDownload();
   const t = useTranslations("files");
   const size =
     blob.size >= 1024 * 1024
@@ -83,7 +84,7 @@ export function FileResult({
             className="rounded-lg border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground"
             aria-label={t("download")}
             title={t("download")}
-            onClick={() => downloadBlob(blob, name)}
+            onClick={() => download(blob, name)}
           >
             <Download className="size-4" />
           </ActionButton>

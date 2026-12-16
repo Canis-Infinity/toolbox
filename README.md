@@ -15,7 +15,7 @@ Developer Tools 是 `toolbox` 根目錄下的開源免費工具箱，整合程�
 - `next/font` 載入 Noto Sans TC 與 Fira Code
 - `culori`、`js-yaml`、`jsonrepair`、`prettier`、`@noble/hashes` 等運算 dependency
 - 程式碼輸出使用 Highlight.js 在瀏覽器內進行語法上色，複製與下載保留原始內容。
-- 工具執行與下載按鈕在處理時顯示旋轉圖示並暫停重複點擊。執行中按「清除」會立即停止載入提示、取消可中止的工作，並忽略過期結果。複製後依剪貼簿寫入結果顯示成功或失敗通知。
+- 工具執行與下載按鈕在處理時顯示旋轉圖示並暫停重複點擊。執行中按「清除」會立即停止載入提示、取消可中止的工作，並忽略過期結果。複製後依剪貼簿寫入結果顯示成功或失敗通知。下載時會提示已開始下載或無法啟動，實際存檔狀態以瀏覽器為準。
 - Prettier、Ruff、ClangFormat、gofmt、Rust formatter、sql-formatter 與 shfmt 提供跨語言格式化
 - Terser、CSSO 與 html-minifier-terser 處理可安全壓縮的部署格式
 

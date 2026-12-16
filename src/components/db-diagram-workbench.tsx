@@ -1,5 +1,6 @@
 "use client";
 
+import { useDownload } from "@/hooks/use-download";
 import { useActionScope } from "@/components/ui/action-scope";
 import { afterNextPaint } from "@/lib/next-paint";
 import { ActionButton } from "@/components/ui/action-button";
@@ -21,6 +22,7 @@ export function DbDiagramWorkbench({ tool }: { tool: ToolDefinition }) {
   const [input, setInput] = useState("");
   const [result, setResult] = useState<{ graph?: Diagram; error?: string }>({});
   const [pending, setPending] = useState(false);
+  const { download } = useDownload();
   const { recordUsage } = useUsage();
   const { getSignal, cancel } = useActionScope();
 
@@ -94,15 +96,10 @@ export function DbDiagramWorkbench({ tool }: { tool: ToolDefinition }) {
               variant="outline"
               disabled={!result.graph || pending}
               onClick={() => {
-                const url = URL.createObjectURL(
-                  new Blob([input], { type: "text/plain;charset=utf-8" }),
-                );
-                const link = document.createElement("a");
-                link.href = url;
-                link.download = "schema.dbml";
-                link.click();
-                URL.revokeObjectURL(url);
-                void recordUsage(tool.slug);
+                const blob = new Blob([input], {
+                  type: "text/plain;charset=utf-8",
+                });
+                if (download(blob, "schema.dbml")) void recordUsage(tool.slug);
               }}
             >
               {t("downloadDbml")}

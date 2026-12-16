@@ -66,6 +66,8 @@
     "clear": "清除",
     "download": "下載",
     "copy": "複製",
+    "downloadStarted": "已開始下載",
+    "downloadFailed": "無法開始下載，請稍後再試。",
     "copied": "已複製到剪貼簿",
     "copyFailed": "複製失敗，請檢查剪貼簿權限或手動複製。",
     "copyValue": "複製{name}",

@@ -66,6 +66,8 @@
     "clear": "Clear",
     "download": "Download",
     "copy": "Copy",
+    "downloadStarted": "Download started",
+    "downloadFailed": "Could not start the download. Please try again.",
     "copied": "Copied to clipboard",
     "copyFailed": "Copy failed. Check clipboard permissions or copy manually.",
     "copyValue": "Copy {name}",

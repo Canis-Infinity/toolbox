@@ -1,5 +1,6 @@
 "use client";
 
+import { useDownload } from "@/hooks/use-download";
 import { ActionScopeProvider, useActionScope } from "@/components/ui/action-scope";
 import { afterNextPaint } from "@/lib/next-paint";
 import { ActionButton } from "@/components/ui/action-button";
@@ -222,6 +223,7 @@ function WorkbenchContent({ tool }: { tool: ToolDefinition }) {
 function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
   const { getSignal, cancel } = useActionScope();
   const [running, setRunning] = useState(false);
+  const { download } = useDownload();
   const copy = useCopyToClipboard();
   const locale = useLocale();
   const t = useTranslations("workbench");
@@ -299,14 +301,11 @@ function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
     setError(null);
   };
 
-  const download = () => {
+  const downloadResult = () => {
     if (!result?.ok) return;
     const blob = new Blob([result.output], {
       type: "text/plain;charset=utf-8",
     });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
     const extensions: Record<string, string> = {
       javascript: "js",
       typescript: "ts",
@@ -325,9 +324,7 @@ function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
       sql: "sql",
       shell: "sh",
     };
-    link.download = `${tool.slug}.${extensions[result.language] ?? "txt"}`;
-    link.click();
-    URL.revokeObjectURL(url);
+    download(blob, `${tool.slug}.${extensions[result.language] ?? "txt"}`);
   };
 
   const textOutput = (
@@ -516,7 +513,7 @@ function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
               <ActionButton
                 variant="outline"
                 type="button"
-                onClick={download}
+                onClick={downloadResult}
                 disabled={!result?.ok}
               >
                 <Download size={16} /> {t("download")}

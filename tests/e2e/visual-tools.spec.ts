@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/tool-usage", (route) =>
@@ -9,6 +9,69 @@ test.beforeEach(async ({ page }) => {
       body: '{"total":0,"tools":[]}',
     })
   );
+});
+
+async function expectDownloadToast(page: Page) {
+  await expect(page.locator('[data-slot="toast-title"]')).toHaveText(
+    /已開始下載|Download started/,
+  );
+}
+
+test("code download reports a failed start and a successful retry", async ({
+  page,
+}) => {
+  await page.goto("/tools/json-formatter");
+  await page.locator("#tool-input").fill('{"ok":true}');
+  await page.getByRole("button", { name: /^(格式化|Format)$/ }).click();
+  const button = page.getByRole("button", { name: /^(下載|Download)$/ });
+  await page.evaluate(() => {
+    const original = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      HTMLAnchorElement.prototype.click = original;
+      throw new Error("Download unavailable");
+    };
+  });
+  await button.click();
+  await expect(
+    page.getByText(/無法開始下載|Could not start the download/),
+  ).toBeVisible();
+  await expect(page.getByText(/已開始下載|Download started/)).toHaveCount(0);
+  const download = page.waitForEvent("download");
+  await button.click();
+  expect((await download).suggestedFilename()).toBe("json-formatter.json");
+  await expect(page.getByText(/已開始下載|Download started/)).toBeVisible();
+});
+
+test("PNG download stays busy during encoding and reports an encoding failure", async ({
+  page,
+}) => {
+  await page.goto("/tools/svg-editor");
+  await page.getByRole("button", { name: /範例|Example/ }).click();
+  await page.getByRole("button", { name: "PNG", exact: true }).click();
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.toBlob = function (callback) {
+      document.addEventListener("fail-encoding", () => callback(null), {
+        once: true,
+      });
+      document.body.dataset.encoding = "started";
+    };
+  });
+  const download = page.getByRole("button", { name: /下載 PNG|Download PNG/ });
+  await download.click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-encoding",
+    "started",
+  );
+  await expect(download.locator('[data-slot="spinner"]')).toBeVisible();
+  await expect(download).toBeDisabled();
+  await expect(page.locator('[data-slot="toast-title"]')).toHaveCount(0);
+  await page.evaluate(() => document.dispatchEvent(new Event("fail-encoding")));
+  await expect(
+    page.getByText(/無法開始下載|Could not start the download/),
+  ).toBeVisible();
+  await expect(download).toBeEnabled();
+  await expect(download.locator('[data-slot="spinner"]')).toHaveCount(0);
+  await expect(page.getByText(/已開始下載|Download started/)).toHaveCount(0);
 });
 
 test("Dice file upload supports dropping, rejecting and removing files", async ({
@@ -297,6 +360,10 @@ test("DBML diagram resolves sample and clears stale graph on errors", async ({
   await generate.click();
   await expect(page.locator("[data-node-id]")).toHaveCount(3);
   await expect(page.getByTestId("diagram-edge")).toHaveCount(3);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: /下載 DBML|Download DBML/ }).click();
+  expect((await download).suggestedFilename()).toBe("schema.dbml");
+  await expectDownloadToast(page);
   await input.fill("Table broken {");
   await expect(page.getByRole("alert").filter({ hasText: /無法產生|Unable to generate/ })).toHaveCount(0);
   await generate.click();
@@ -323,6 +390,7 @@ test("SVG previews, optimizes, exports React and renders PNG", async ({
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: /下載 PNG|Download PNG/ }).click();
   expect((await download).suggestedFilename()).toBe("image.png");
+  await expectDownloadToast(page);
 });
 
 test("image conversion runs locally and returns a download", async ({
@@ -356,8 +424,14 @@ test("image conversion runs locally and returns a download", async ({
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: /下載結果|Download result/ }).click();
+  const downloadButton = page.getByRole("button", {
+    name: /下載結果|Download result/,
+  });
+  await downloadButton.click();
+  await expect(downloadButton.locator('[data-slot="spinner"]')).toBeVisible();
   expect((await download).suggestedFilename()).toBe("sample.png");
+  await expect(downloadButton).toBeEnabled();
+  await expectDownloadToast(page);
 });
 
 test("sharing debugger renders metadata, warnings and redirects", async ({

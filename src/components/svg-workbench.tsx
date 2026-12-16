@@ -1,5 +1,6 @@
 "use client";
 
+import { useDownload } from "@/hooks/use-download";
 import { useActionScope } from "@/components/ui/action-scope";
 import { afterNextPaint } from "@/lib/next-paint";
 import { ActionButton } from "@/components/ui/action-button";
@@ -20,10 +21,11 @@ import {
   transformSvg,
   SVG_EXAMPLE,
 } from "@/lib/tools/svg";
-import { downloadBlob, rasterize } from "@/lib/browser-files";
+import { rasterize } from "@/lib/browser-files";
 
 export function SvgWorkbench() {
   const { getSignal, cancel } = useActionScope();
+  const { download, notifyDownloadFailure } = useDownload();
   const copy = useCopyToClipboard();
   const t = useTranslations("svg"),
     w = useTranslations("workbench");
@@ -319,6 +321,7 @@ export function SvgWorkbench() {
                     onClick={async () => {
                       const signal = getSignal();
                       setBusy(true);
+                      setError("");
                       try {
                         const png = await rasterize(
                           new Blob([source], { type: "image/svg+xml" }),
@@ -328,9 +331,12 @@ export function SvgWorkbench() {
                           undefined,
                           signal,
                         );
-                        if (!signal.aborted) downloadBlob(png, "image.png");
+                        if (!signal.aborted) download(png, "image.png");
                       } catch (error) {
-                        if (!signal.aborted) setError(String(error));
+                        if (!signal.aborted) {
+                          setError(String(error));
+                          notifyDownloadFailure();
+                        }
                       } finally {
                         if (!signal.aborted) setBusy(false);
                       }
@@ -359,7 +365,7 @@ export function SvgWorkbench() {
         <ActionButton
           disabled={!source}
           onClick={() =>
-            downloadBlob(
+            download(
               new Blob([source], { type: "image/svg+xml" }),
               "image.svg",
             )
@@ -371,7 +377,7 @@ export function SvgWorkbench() {
           variant="outline"
           disabled={!source}
           onClick={() =>
-            downloadBlob(
+            download(
               new Blob([code], { type: "text/plain" }),
               tab === "react" || tab === "native"
                 ? "SvgIcon.jsx"
