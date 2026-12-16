@@ -3,6 +3,7 @@
 import { ActionButton } from "@/components/ui/action-button";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 
+import { useEffect, useMemo, useState } from "react";
 import { Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +24,36 @@ export function CodeBlock({
 }) {
   const copy = useCopyToClipboard();
   const t = useTranslations("workbench");
-  const lines = code ? code.split("\n") : [""];
+  const [highlighter, setHighlighter] = useState<
+    typeof import("@/lib/highlight-code") | null
+  >(null);
+  useEffect(() => {
+    if (language === "text") return;
+    let active = true;
+    import("@/lib/highlight-code").then(
+      (module) => {
+        if (active) setHighlighter(module);
+      },
+      () => {
+        if (active) setHighlighter(null);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [language]);
+  const markup = useMemo(
+    () => highlighter?.highlightCode(code, language),
+    [code, language, highlighter],
+  );
+  const numbers = useMemo(
+    () =>
+      code
+        .split("\n")
+        .map((_, i) => i + 1)
+        .join("\n"),
+    [code],
+  );
 
   return (
     <div className="grid gap-2">
@@ -52,12 +82,14 @@ export function CodeBlock({
         )}
         aria-label={`${language} output`}
       >
-        {lines.map((line, index) => (
-          <span className="code-line" key={`${index}-${line}`}>
-            <span className="line-no">{index + 1}</span>
-            <code>{line || " "}</code>
-          </span>
-        ))}
+        <span className="line-no" aria-hidden="true">
+          {numbers}
+        </span>
+        {markup == null ? (
+          <code>{code}</code>
+        ) : (
+          <code dangerouslySetInnerHTML={{ __html: markup }} />
+        )}
       </pre>
     </div>
   );

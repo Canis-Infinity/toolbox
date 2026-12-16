@@ -157,6 +157,11 @@ test("clear cancels pending formatting and permits an immediate retry", async ({
   const output = page.getByLabel(/javascript output/i);
   await expect(output).toContainText("const newValue = 2;");
   await expect(output).not.toContainText("oldValue");
+  const keyword = output.locator(".hljs-keyword").first();
+  await expect(keyword).toHaveText("const");
+  expect(await keyword.evaluate((el) => getComputedStyle(el).color)).not.toBe(
+    await output.evaluate((el) => getComputedStyle(el).color),
+  );
 });
 
 for (const slug of ["document-converter", "pdf-reorder"]) {
@@ -208,12 +213,16 @@ for (const slug of ["document-converter", "pdf-reorder"]) {
   });
 }
 
-test("code formatter shows a spinner while loading and reports copy results", async ({ page }) => {
+test("code formatter shows a spinner while loading and reports copy results", async ({
+  page,
+}) => {
   await page.goto("/tools/code-formatter");
   await page.getByRole("button", { name: /範例|Example/ }).click();
   const format = page.getByRole("button", { name: /^(格式化|Format)$/ });
   let resume!: () => void;
-  const ready = new Promise<void>((resolve) => { resume = resolve; });
+  const ready = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
   await page.route("**/*.js*", async (route) => {
     await ready;
     await route.continue();
@@ -228,18 +237,28 @@ test("code formatter shows a spinner while loading and reports copy results", as
   }
   await expect(spinner).toHaveCount(0, { timeout: 30000 });
   const copy = page.getByRole("button", { name: /^(複製|Copy)$/ });
+  const code = page.getByLabel(/javascript output/i).locator("code");
+  await expect(code.locator(".hljs-keyword").first()).toBeVisible();
   await page.evaluate(() => {
     let copied = false;
     Object.defineProperty(navigator, "clipboard", {
-      value: { async writeText(text: string) {
-        if (copied || !text) throw new Error("Denied");
-        copied = true;
-      } },
+      value: {
+        async writeText(text: string) {
+          if (copied || !text) throw new Error("Denied");
+          document.body.dataset.copied = text;
+          copied = true;
+        },
+      },
     });
   });
   await copy.click();
   await expect(copy.locator('[data-slot="spinner"]')).toBeVisible();
-  await expect(page.getByText(/已複製到剪貼簿|Copied to clipboard/)).toBeVisible();
+  await expect(
+    page.getByText(/已複製到剪貼簿|Copied to clipboard/),
+  ).toBeVisible();
+  expect(await page.locator("body").getAttribute("data-copied")).toBe(
+    await code.textContent(),
+  );
   await copy.click();
   await expect(page.getByText(/複製失敗|Copy failed/)).toBeVisible();
 });
@@ -297,7 +316,9 @@ test("SVG previews, optimizes, exports React and renders PNG", async ({
   await page.getByRole("button", { name: /^最佳化$|^Optimize$/ }).click();
   await expect(page.getByText(/bytes \(/)).toBeVisible();
   await page.getByRole("button", { name: "React", exact: true }).click();
-  await expect(page.getByText(/export default function SvgIcon/)).toBeVisible();
+  const jsx = page.getByLabel("jsx output");
+  await expect(jsx).toContainText("export default function SvgIcon");
+  await expect(jsx.locator(".hljs-keyword").first()).toBeVisible();
   await page.getByRole("button", { name: "PNG", exact: true }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: /下載 PNG|Download PNG/ }).click();
