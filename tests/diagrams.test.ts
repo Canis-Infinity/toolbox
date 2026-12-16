@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { jsonDiagram } from "@/lib/tools/diagram";
-import { dbDiagram, DB_EXAMPLE } from "@/lib/tools/db-diagram";
+import { DB_EXAMPLE } from "@/lib/tools/db-example";
+import { dbDiagram } from "@/lib/tools/db-diagram";
 
 describe("JSON diagrams", () => {
   it("preserves nested objects, arrays, primitives, empty values and escaped paths", () => {
@@ -39,6 +41,26 @@ describe("JSON diagrams", () => {
 });
 
 describe("DBML diagrams", () => {
+  it("preserves optional many-side refs alongside Records", () => {
+    const graph = dbDiagram(readFileSync("tests/forum.dbml", "utf8"));
+    expect(graph.nodes.map((node) => node.title)).toEqual([
+      "follows",
+      "users",
+      "posts",
+    ]);
+    expect(graph.edges.map((edge) => edge.label)).toEqual([
+      "0..* : 1",
+      "1 : 0..*",
+      "1 : 0..*",
+    ]);
+    expect(
+      graph.nodes.flatMap((node) =>
+        node.rows
+          .filter((row) => row.value.includes("FK"))
+          .map((row) => row.key),
+      ),
+    ).toEqual(["following_user_id", "followed_user_id", "user_id"]);
+  });
   it("renders tables, inline refs and composite primary keys", () => {
     const graph = dbDiagram(DB_EXAMPLE);
     expect(graph.nodes).toHaveLength(4);

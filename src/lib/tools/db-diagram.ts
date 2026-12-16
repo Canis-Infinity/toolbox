@@ -1,38 +1,10 @@
 import { Parser } from "@dbml/core";
 import { nodeHeight, type Diagram, type DiagramNode } from "./diagram";
 
-export const DB_EXAMPLE = `Table users {
-  id integer [pk]
-  name varchar(100) [not null]
-  email varchar(255) [unique]
-}
-
-Table orders {
-  id integer [pk]
-  user_id integer [not null, ref: > users.id]
-  status varchar(30)
-  created_at timestamp
-}
-
-Table products {
-  id integer [pk]
-  name varchar(200)
-  price decimal(10,2)
-}
-
-Table order_items {
-  order_id integer [ref: > orders.id]
-  product_id integer [ref: > products.id]
-  quantity integer [not null]
-  indexes {
-    (order_id, product_id) [pk]
-  }
-}`;
-
 export function dbDiagram(input: string): Diagram {
   if (input.length > 200_000)
     throw new Error("DBML exceeds the 200 KB diagram limit.");
-  const database = new Parser().parse(input, "dbml").export();
+  const database = new Parser().parse(input, "dbmlv2").export();
   const nodes: DiagramNode[] = [];
   const graph: Diagram = { nodes, edges: [] };
   const aliases = new Map<string, string>();
@@ -94,8 +66,9 @@ export function dbDiagram(input: string): Diagram {
         );
         if (sourceRow < 0 || targetRow < 0)
           throw new Error("Unresolved relationship column.");
-        if (from.relation === "*") source.rows[sourceRow].value += " · FK";
-        if (to.relation === "*") target.rows[targetRow].value += " · FK";
+        if (from.relation.endsWith("*"))
+          source.rows[sourceRow].value += " · FK";
+        if (to.relation.endsWith("*")) target.rows[targetRow].value += " · FK";
         graph.edges.push({
           id: `ref-${graph.edges.length}`,
           source: source.id,

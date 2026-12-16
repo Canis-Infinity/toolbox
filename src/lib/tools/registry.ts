@@ -207,7 +207,7 @@ export const tools: ToolDefinition[] = [
   tool(
     "db-diagram",
     "DB Diagram",
-    "即時將 DBML 轉成資料表關聯圖，支援主鍵、外鍵、拖曳與縮放。",
+    "將 DBML 轉成資料表關聯圖，支援主鍵、外鍵、拖曳與縮放。",
     "database",
     ["convert"],
     "dbml",

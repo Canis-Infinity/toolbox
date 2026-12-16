@@ -1,4 +1,5 @@
 "use client";
+import { ActionButton } from "@/components/ui/action-button";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Check, Download, FileText, Eye } from "lucide-react";
@@ -8,8 +9,8 @@ import {
   AttachmentContent,
   AttachmentTitle,
   AttachmentDescription,
-  AttachmentActions,
   AttachmentAction,
+  AttachmentActions,
   AttachmentTrigger,
 } from "@/components/ui/attachment";
 import {
@@ -75,7 +76,8 @@ export function FileResult({
               <Eye className="size-4" />
             </DialogTrigger>
           ) : null}
-          <AttachmentAction
+          <ActionButton
+            data-slot="attachment-action"
             size="icon-sm"
             variant="outline"
             className="rounded-lg border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground"
@@ -84,7 +86,7 @@ export function FileResult({
             onClick={() => downloadBlob(blob, name)}
           >
             <Download className="size-4" />
-          </AttachmentAction>
+          </ActionButton>
         </AttachmentActions>
         {previewUrl ? (
           <DialogTrigger

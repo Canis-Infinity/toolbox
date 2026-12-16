@@ -1,5 +1,9 @@
 "use client";
 
+import { afterNextPaint } from "@/lib/next-paint";
+import { ActionButton } from "@/components/ui/action-button";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+
 import {
   AlertTriangle,
   CircleCheck,
@@ -207,6 +211,7 @@ export function ToolWorkbench({ tool }: { tool: ToolDefinition }) {
 }
 
 function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
+  const copy = useCopyToClipboard();
   const locale = useLocale();
   const t = useTranslations("workbench");
   const action = useTranslations("action");
@@ -218,7 +223,6 @@ function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
   const diagramText = useTranslations("diagram");
   const [result, setResult] = useState<ToolResult | null>(null);
   const [error, setError] = useState<ToolFailure | null>(null);
-  const [running, setRunning] = useState(false);
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
   const { tools: usageByTool, recordUsage } = useUsage();
   const usageCount = usageByTool[tool.slug] ?? 0;
@@ -259,13 +263,12 @@ function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
       : tool.example;
 
   const run = async (value = input) => {
-    setRunning(true);
+    await afterNextPaint();
     const next = await executeTool(tool.slug, value, options);
-    setRunning(false);
     if (next.ok) {
       setResult(next);
       setError(null);
-      await recordUsage(tool.slug);
+      void recordUsage(tool.slug);
     } else {
       setResult(null);
       setError(next);
@@ -425,13 +428,14 @@ function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
             <SecretGeneratorOptions options={options} onChange={setOptions} />
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button
+            <ActionButton
               type="button"
               onClick={() => run()}
-              disabled={running || (!inputless && !input.trim())}
+              disabled={!inputless && !input.trim()}
             >
-              <Play size={16} /> {action(tool.actions[0] ?? "convert")}
-            </Button>
+              <Play size={16} />
+              {action(tool.actions[0] ?? "convert")}
+            </ActionButton>
             {!inputless ? (
               <Button
                 variant="outline"
@@ -484,14 +488,14 @@ function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
               </AlertDialogContent>
             </AlertDialog>
             {DOWNLOADABLE_SLUGS.has(tool.slug) ? (
-              <Button
+              <ActionButton
                 variant="outline"
                 type="button"
                 onClick={download}
                 disabled={!result?.ok}
               >
                 <Download size={16} /> {t("download")}
-              </Button>
+              </ActionButton>
             ) : null}
           </div>
           <p id="tool-privacy" className="text-sm text-muted-foreground">
@@ -512,16 +516,14 @@ function StandardWorkbench({ tool }: { tool: ToolDefinition }) {
                 <TabsTrigger value="graph">{diagramText("graph")}</TabsTrigger>
               </TabsList>
               {!graphView ? (
-                <Button
+                <ActionButton
                   variant="outline"
                   disabled={!result?.ok}
-                  onClick={() =>
-                    result?.ok && navigator.clipboard.writeText(result.output)
-                  }
+                  onClick={() => result?.ok && copy(result.output)}
                 >
                   <Copy size={16} />
                   {t("copy")}
-                </Button>
+                </ActionButton>
               ) : null}
             </div>
             <TabsContent value="text" className="grid content-start gap-3">
@@ -714,18 +716,19 @@ function TextResultItems({
 }
 
 function CopyValueButton({ label, value }: { label: string; value: string }) {
+  const copy = useCopyToClipboard();
   const t = useTranslations("workbench");
   return (
-    <Button
+    <ActionButton
       aria-label={t("copyValue", { name: label })}
       title={t("copyValue", { name: label })}
       size="icon-sm"
       type="button"
       variant="ghost"
-      onClick={() => navigator.clipboard.writeText(value)}
+      onClick={() => copy(value)}
     >
       <Copy />
-    </Button>
+    </ActionButton>
   );
 }
 
@@ -810,17 +813,7 @@ function ColorResultItems({
           </ItemContent>
           {ratio ? (
             <ItemActions>
-              <Button
-                aria-label={t("copyValue", {
-                  name: t("colorResult.label.ratio"),
-                })}
-                title={t("copyValue", { name: t("colorResult.label.ratio") })}
-                size="icon-sm"
-                variant="ghost"
-                onClick={() => navigator.clipboard.writeText(ratio.value)}
-              >
-                <Copy />
-              </Button>
+              <CopyValueButton label={t("colorResult.label.ratio")} value={ratio.value} />
             </ItemActions>
           ) : null}
         </Item>
@@ -890,16 +883,7 @@ function ColorResultItems({
               </p>
             </ItemContent>
             <ItemActions>
-              <Button
-                aria-label={t("copyValue", { name: title })}
-                title={t("copyValue", { name: title })}
-                size="icon-sm"
-                type="button"
-                variant="ghost"
-                onClick={() => navigator.clipboard.writeText(row.value)}
-              >
-                <Copy />
-              </Button>
+              <CopyValueButton label={title} value={row.value} />
             </ItemActions>
           </Item>
         );

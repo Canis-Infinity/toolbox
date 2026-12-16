@@ -1,4 +1,5 @@
 "use client";
+import { ActionButton } from "@/components/ui/action-button";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -320,7 +321,7 @@ export function PdfWorkbench({ slug }: { slug: string }) {
         </>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button
+        <ActionButton busy={model.busy}
           disabled={
             model.busy ||
             !model.pages.length ||
@@ -331,7 +332,7 @@ export function PdfWorkbench({ slug }: { slug: string }) {
           }}
         >
           {model.busy ? t("processing") : t("finish")}
-        </Button>
+        </ActionButton>
         <Button
           variant="outline"
           disabled={model.busy || !model.files.length}

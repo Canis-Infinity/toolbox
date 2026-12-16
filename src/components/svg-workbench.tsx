@@ -1,5 +1,9 @@
 "use client";
 
+import { afterNextPaint } from "@/lib/next-paint";
+import { ActionButton } from "@/components/ui/action-button";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+
 /* eslint-disable @next/next/no-img-element -- Blob/data URLs and opt-in remote previews must bypass image optimization. */
 
 import { useMemo, useState } from "react";
@@ -18,6 +22,7 @@ import {
 import { downloadBlob, rasterize } from "@/lib/browser-files";
 
 export function SvgWorkbench() {
+  const copy = useCopyToClipboard();
   const t = useTranslations("svg"),
     w = useTranslations("workbench");
   const [input, setInput] = useState("");
@@ -46,8 +51,8 @@ export function SvgWorkbench() {
       return tab === "react" || tab === "native"
         ? svgComponent(source, tab === "native")
         : tab === "uri"
-          ? dataUri
-          : source;
+        ? dataUri
+        : source;
     } catch (error) {
       return String(error);
     }
@@ -67,6 +72,7 @@ export function SvgWorkbench() {
     setBusy(true);
     setError("");
     try {
+      await afterNextPaint();
       const { optimize } = await import("svgo/browser");
       const output = optimize(source, {
         multipass: !pretty,
@@ -94,16 +100,19 @@ export function SvgWorkbench() {
         <p className="mt-1 text-muted-foreground">{t("description")}</p>
       </header>
       <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={!source || busy} onClick={() => optimize(false)}>
+        <ActionButton
+          disabled={!source || busy}
+          onClick={() => optimize(false)}
+        >
           {t("optimize")}
-        </Button>
-        <Button
+        </ActionButton>
+        <ActionButton
           variant="outline"
           disabled={!source || busy}
           onClick={() => optimize(true)}
         >
           {t("pretty")}
-        </Button>
+        </ActionButton>
         <Button
           variant="outline"
           onClick={() => {
@@ -143,7 +152,7 @@ export function SvgWorkbench() {
       />
       <div className="flex flex-wrap gap-2">
         {(["rotate", "horizontal", "vertical"] as const).map((operation) => (
-          <Button
+          <ActionButton
             key={operation}
             size="sm"
             variant="outline"
@@ -157,22 +166,16 @@ export function SvgWorkbench() {
             }}
           >
             {t(operation)}
-          </Button>
+          </ActionButton>
         ))}
-        <Button
+        <ActionButton
           size="sm"
           variant="outline"
           disabled={!source}
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(source);
-            } catch (error) {
-              setError(String(error));
-            }
-          }}
+          onClick={() => copy(source)}
         >
           {w("copy")} SVG
-        </Button>
+        </ActionButton>
       </div>
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <div className="grid gap-2">
@@ -188,6 +191,7 @@ export function SvgWorkbench() {
           />
         </div>
         <div className="grid min-w-0 content-start gap-3">
+          <h2 className="text-sm font-medium">{w("output")}</h2>
           <div
             className="flex flex-wrap gap-1"
             role="group"
@@ -297,7 +301,7 @@ export function SvgWorkbench() {
                       }
                     />
                   </label>
-                  <Button
+                  <ActionButton
                     disabled={busy}
                     onClick={async () => {
                       setBusy(true);
@@ -319,7 +323,7 @@ export function SvgWorkbench() {
                     }}
                   >
                     {t("downloadPng")}
-                  </Button>
+                  </ActionButton>
                 </div>
               ) : null}
             </div>
@@ -338,7 +342,7 @@ export function SvgWorkbench() {
         </p>
       ) : null}
       <div className="flex gap-2">
-        <Button
+        <ActionButton
           disabled={!source}
           onClick={() =>
             downloadBlob(
@@ -348,8 +352,8 @@ export function SvgWorkbench() {
           }
         >
           {t("downloadSvg")}
-        </Button>
-        <Button
+        </ActionButton>
+        <ActionButton
           variant="outline"
           disabled={!source}
           onClick={() =>
@@ -362,7 +366,7 @@ export function SvgWorkbench() {
           }
         >
           {t("downloadOutput")}
-        </Button>
+        </ActionButton>
       </div>
       <p className="text-sm text-muted-foreground">{t("privacy")}</p>
     </section>

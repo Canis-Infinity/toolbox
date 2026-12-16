@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { afterNextPaint } from "@/lib/next-paint";
+import { ActionButton } from "@/components/ui/action-button";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { DB_EXAMPLE } from "@/lib/tools/db-example";
 import { DiagramCanvas } from "./diagram-canvas";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
@@ -18,41 +21,39 @@ export function DbDiagramWorkbench({ tool }: { tool: ToolDefinition }) {
   const [result, setResult] = useState<{ graph?: Diagram; error?: string }>({});
   const [pending, setPending] = useState(false);
   const { recordUsage } = useUsage();
+  const revision = useRef<symbol | null>(null);
   useEffect(() => {
-    let active = true;
-    const timer = setTimeout(async () => {
-      if (!input.trim()) {
-        setResult({});
-        setPending(false);
-        return;
-      }
-      try {
-        const { dbDiagram } = await import("@/lib/tools/db-diagram");
-        const graph = dbDiagram(input);
-        if (active) setResult({ graph });
-      } catch (error) {
-        const detail = error as {
-          message?: string;
-          diags?: { message: string }[];
-        };
-        if (active)
-          setResult({
-            error:
-              detail.diags?.map((diag) => diag.message).join("\n") ||
-              detail.message ||
-              String(error),
-          });
-      } finally {
-        if (active) setPending(false);
-      }
-    }, 350);
     return () => {
-      active = false;
-      clearTimeout(timer);
+      revision.current = null;
     };
-  }, [input]);
+  }, []);
+
+  const generate = async () => {
+    if (pending || !input.trim()) return;
+    const request = Symbol();
+    revision.current = request;
+    setPending(true);
+    try {
+      await afterNextPaint();
+      const { dbDiagram } = await import("@/lib/tools/db-diagram");
+      if (request !== revision.current) return;
+      const graph = dbDiagram(input);
+      setResult({ graph });
+    } catch (error) {
+      if (request !== revision.current) return;
+      const detail = error as { diags?: { message: string }[] };
+      setResult({
+        error:
+          detail.diags?.map((diag) => diag.message).join("\n") ||
+          (error instanceof Error ? error.message : String(error)),
+      });
+    } finally {
+      if (request === revision.current) setPending(false);
+    }
+  };
   const change = (value: string) => {
-    setPending(Boolean(value.trim()));
+    revision.current = null;
+    setPending(false);
     setResult({});
     setInput(value);
   };
@@ -77,13 +78,13 @@ export function DbDiagramWorkbench({ tool }: { tool: ToolDefinition }) {
             aria-invalid={Boolean(result.error)}
           />
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={async () => {
-                const { DB_EXAMPLE } = await import("@/lib/tools/db-diagram");
-                change(DB_EXAMPLE);
-              }}
+            <ActionButton
+              disabled={!input.trim() || pending}
+              onClick={generate}
             >
+              {t("generate")}
+            </ActionButton>
+            <Button variant="outline" onClick={() => change(DB_EXAMPLE)}>
               {w("example")}
             </Button>
             <Button
@@ -93,7 +94,8 @@ export function DbDiagramWorkbench({ tool }: { tool: ToolDefinition }) {
             >
               {w("clear")}
             </Button>
-            <Button
+            <ActionButton
+              variant="outline"
               disabled={!result.graph || pending}
               onClick={() => {
                 const url = URL.createObjectURL(
@@ -108,13 +110,13 @@ export function DbDiagramWorkbench({ tool }: { tool: ToolDefinition }) {
               }}
             >
               {t("downloadDbml")}
-            </Button>
+            </ActionButton>
           </div>
           <p className="text-xs text-muted-foreground">{t("dbHelp")}</p>
           <p className="text-xs text-muted-foreground">{w("privacy")}</p>
         </div>
         <div className="grid min-w-0 gap-3" aria-busy={pending}>
-          <p className="text-sm font-medium">{t("live")}</p>
+          <p className="text-sm font-medium">{t("dbPreview")}</p>
           {pending ? (
             <p role="status" className="p-8 text-muted-foreground">
               {t("loading")}

@@ -66,6 +66,8 @@
     "clear": "清除",
     "download": "下載",
     "copy": "複製",
+    "copied": "已複製到剪貼簿",
+    "copyFailed": "複製失敗，請檢查剪貼簿權限或手動複製。",
     "copyValue": "複製{name}",
     "clearTitle": "清除目前內容？",
     "clearDescription": "輸入與輸出會從目前頁面移除，此動作無法復原。",
@@ -285,7 +287,7 @@
     "pdf-decrypt": "PDF 解密"
   },
   "toolDescription": {
-    "db-diagram": "即時將 DBML 轉成資料表關聯圖，支援主鍵、外鍵、拖曳與縮放。",
+    "db-diagram": "將 DBML 轉成資料表關聯圖，支援主鍵、外鍵、拖曳與縮放。",
     "sharing-debugger": "抓取網址，檢查 HTTP、重新導向、Open Graph 與 Twitter 分享預覽。",
     "svg-editor": "即時預覽與最佳化 SVG，輸出 React、React Native、PNG、Data URI。",
     "image-converter": "本機轉換 PNG、JPEG、WebP、ICO、BMP，調整尺寸與品質。",
@@ -377,10 +379,11 @@
     "hint": "拖曳空白區域平移，拖曳節點調整位置；使用上方按鈕縮放與重設。",
     "invalid": "無法產生圖形，請檢查語法或縮小資料量。",
     "jsonEmpty": "輸入有效 JSON 或載入範例，即可即時產生節點圖。",
-    "dbEmpty": "輸入 DBML 或載入範例，即可產生資料表關聯圖。",
+    "dbEmpty": "輸入 DBML 或載入範例後，點擊「生成關聯圖」。",
     "downloadDbml": "下載 DBML",
     "dbHelp": "支援 DBML Table、Ref、inline ref、複合主鍵與跨 schema 關聯。PK：主鍵；FK：多端關聯欄位；NN：不可為空；UQ：唯一。",
-    "live": "即時預覽",
+    "generate": "生成關聯圖",
+    "dbPreview": "關聯圖預覽",
     "loading": "正在產生圖形…"
   },
   "sharing": {

@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/action-button";
 import { mergeProps } from "@base-ui/react/merge-props";
 import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
@@ -1134,7 +1135,7 @@ function ColorPickerEyeDropper(props: React.ComponentProps<typeof Button>) {
   const size = sizeProp ?? (children ? "default" : "icon");
 
   return (
-    <Button
+    <ActionButton
       data-slot="color-picker-eye-dropper"
       {...buttonProps}
       variant="outline"
@@ -1143,7 +1144,7 @@ function ColorPickerEyeDropper(props: React.ComponentProps<typeof Button>) {
       disabled={isDisabled}
     >
       {children ?? <PipetteIcon />}
-    </Button>
+    </ActionButton>
   );
 }
 

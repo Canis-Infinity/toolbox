@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Blob/data URLs and opt-in remote previews must bypass image optimization. */
 
+import { ActionButton } from "@/components/ui/action-button";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "./ui/button";
@@ -68,9 +69,9 @@ export function SharingDebugger({ tool }: { tool: ToolDefinition }) {
             placeholder="https://example.com"
             maxLength={2048}
           />
-          <Button disabled={loading || !url.trim()} type="submit">
+          <ActionButton busy={loading} disabled={loading || !url.trim()} type="submit">
             {loading ? t("loading") : report ? t("refetch") : t("debug")}
-          </Button>
+          </ActionButton>
         </div>
         <p className="text-sm text-muted-foreground">{t("privacy")}</p>
       </form>

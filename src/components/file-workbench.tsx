@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/action-button";
 import { toast } from "@/components/ui/toast";
 import { fileErrorCode } from "@/lib/file-errors";
 import { useEffect, useRef, useState } from "react";
@@ -157,7 +158,7 @@ export function FileWorkbench({ tool }: { tool: ToolDefinition }) {
     }
   };
   return (
-    <section className="grid max-w-6xl gap-6">
+    <section className="grid w-full min-w-0 gap-6">
       <header className="border-b pb-5">
         <h1 className="text-3xl font-semibold">{names(tool.slug)}</h1>
         <p className="mt-1 text-muted-foreground">{descriptions(tool.slug)}</p>
@@ -264,13 +265,13 @@ export function FileWorkbench({ tool }: { tool: ToolDefinition }) {
             </div>
           ) : null}
           <div className="grid gap-2 border-t pt-5">
-            <Button
+            <ActionButton
               disabled={busy || !files.length || !selectedTarget}
               className="h-10 w-full"
-              onClick={() => void run()}
+              onClick={run}
             >
               {busy ? t("processing") : t("convert")}
-            </Button>
+            </ActionButton>
             {busy ? (
               <Button variant="outline" onClick={cancel}>
                 {t("cancel")}

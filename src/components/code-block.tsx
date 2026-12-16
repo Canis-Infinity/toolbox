@@ -1,9 +1,11 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/action-button";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+
 import { Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export function CodeBlock({
@@ -19,6 +21,7 @@ export function CodeBlock({
   large?: boolean;
   hideToolbar?: boolean;
 }) {
+  const copy = useCopyToClipboard();
   const t = useTranslations("workbench");
   const lines = code ? code.split("\n") : [""];
 
@@ -27,13 +30,13 @@ export function CodeBlock({
       {!hideToolbar ? (
         <div className="flex items-center justify-between">
           <Badge variant="outline">{language}</Badge>
-          <Button
+          <ActionButton
             variant="outline"
             type="button"
-            onClick={() => navigator.clipboard.writeText(code)}
+            onClick={() => copy(code)}
           >
             <Copy size={16} /> {t("copy")}
-          </Button>
+          </ActionButton>
         </div>
       ) : null}
       <pre
@@ -45,7 +48,7 @@ export function CodeBlock({
             ? "min-h-24"
             : large
             ? "min-h-80"
-            : "min-h-40"
+            : "min-h-40",
         )}
         aria-label={`${language} output`}
       >

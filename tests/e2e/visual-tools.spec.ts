@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -127,17 +128,79 @@ test("JSON graph updates, collapses and displays syntax errors", async ({
   await expect(page.getByRole("tabpanel")).toHaveCount(1);
 });
 
+test("code formatter shows a spinner while loading and reports copy results", async ({ page }) => {
+  await page.goto("/tools/code-formatter");
+  await page.getByRole("button", { name: /範例|Example/ }).click();
+  const format = page.getByRole("button", { name: /^(格式化|Format)$/ });
+  let resume!: () => void;
+  const ready = new Promise<void>((resolve) => { resume = resolve; });
+  await page.route("**/*.js*", async (route) => {
+    await ready;
+    await route.continue();
+  });
+  await format.click();
+  const spinner = format.locator('[data-slot="spinner"]');
+  try {
+    await expect(spinner).toBeVisible();
+    await expect(format).toBeDisabled();
+  } finally {
+    resume();
+  }
+  await expect(spinner).toHaveCount(0, { timeout: 30000 });
+  const copy = page.getByRole("button", { name: /^(複製|Copy)$/ });
+  await page.evaluate(() => {
+    let copied = false;
+    Object.defineProperty(navigator, "clipboard", {
+      value: { async writeText(text: string) {
+        if (copied || !text) throw new Error("Denied");
+        copied = true;
+      } },
+    });
+  });
+  await copy.click();
+  await expect(copy.locator('[data-slot="spinner"]')).toBeVisible();
+  await expect(page.getByText(/已複製到剪貼簿|Copied to clipboard/)).toBeVisible();
+  await copy.click();
+  await expect(page.getByText(/複製失敗|Copy failed/)).toBeVisible();
+});
+
+test("file converters fill the available width", async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1920, height: 1080 });
+  for (const kind of ["image", "document", "video"]) {
+    await page.goto(`/tools/${kind}-converter`);
+    const workspace = page.locator("section").filter({ has: page.locator("header h1") }).last();
+    await expect(workspace).toBeVisible();
+    const footer = await page.locator("footer").boundingBox();
+    expect((await workspace.boundingBox())?.width).toBe(footer?.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
 test("DBML diagram resolves sample and clears stale graph on errors", async ({
   page,
 }) => {
   await page.goto("/tools/db-diagram");
+  const generate = page.getByRole("button", { name: /生成關聯圖|Generate diagram/ });
+  await expect(generate).toBeDisabled();
   await page.getByRole("button", { name: /範例|Example/ }).click();
+  await expect(generate).toBeEnabled();
+  await expect(page.locator("[data-node-id]")).toHaveCount(0);
+  await generate.click();
+  await expect(generate.locator('[data-slot="spinner"]')).toBeVisible();
   await expect(page.locator("[data-node-id]")).toHaveCount(4, {
     timeout: 60000,
   });
   await expect(page.getByTestId("diagram-edge")).toHaveCount(3);
   await page.getByRole("button", { name: /符合畫面|Fit view/ }).click();
-  await page.getByLabel("DBML", { exact: true }).fill("Table broken {");
+  const input = page.getByLabel("DBML", { exact: true });
+  await input.fill(readFileSync("tests/forum.dbml", "utf8"));
+  await expect(page.locator("[data-node-id]")).toHaveCount(0);
+  await generate.click();
+  await expect(page.locator("[data-node-id]")).toHaveCount(3);
+  await expect(page.getByTestId("diagram-edge")).toHaveCount(3);
+  await input.fill("Table broken {");
+  await expect(page.getByRole("alert").filter({ hasText: /無法產生|Unable to generate/ })).toHaveCount(0);
+  await generate.click();
   await expect(
     page.getByRole("alert").filter({ hasText: /無法產生|Unable to generate/ })
   ).toBeVisible();
@@ -148,6 +211,7 @@ test("SVG previews, optimizes, exports React and renders PNG", async ({
   page,
 }) => {
   await page.goto("/tools/svg-editor");
+  await expect(page.getByRole("heading", { name: /^(輸出結果|Output)$/ })).toBeVisible();
   await page.getByRole("button", { name: /範例|Example/ }).click();
   await expect(page.getByRole("img", { name: /預覽|Preview/ })).toBeVisible();
   await page.getByRole("button", { name: /^最佳化$|^Optimize$/ }).click();

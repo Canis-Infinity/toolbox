@@ -18,6 +18,7 @@ test("home and tool workflow", async ({ page }) => {
   });
 
   await page.goto("/");
+  await expect.poll(() => getRequests).toBeGreaterThanOrEqual(1);
   await expect(page.getByRole("heading", { name: /工程師工具箱|Developer Tools/i })).toBeVisible();
   await expect(page.getByText(/本裝置總使用次數|Uses on this device/i)).toHaveCount(0);
   await page.goto("/tools/json-formatter");

@@ -14,6 +14,7 @@ Developer Tools 是 `toolbox` 根目錄下的開源免費工具箱，整合程�
 - `next-intl` 提供繁體中文與英文介面，預設語言為繁體中文
 - `next/font` 載入 Noto Sans TC 與 Fira Code
 - `culori`、`js-yaml`、`jsonrepair`、`prettier`、`@noble/hashes` 等運算 dependency
+- 工具執行與下載按鈕在處理時顯示旋轉圖示並暫停重複點擊。複製後依剪貼簿寫入結果顯示成功或失敗通知。
 - Prettier、Ruff、ClangFormat、gofmt、Rust formatter、sql-formatter 與 shfmt 提供跨語言格式化
 - Terser、CSSO 與 html-minifier-terser 處理可安全壓縮的部署格式
 

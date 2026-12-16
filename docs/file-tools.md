@@ -3,7 +3,7 @@
 ## 功能與介面
 
 - JSON：桌面輸入欄固定 320 px，文字與可視化共用右側工具列；Tabs 與複製並列，保留語法輸出及即時節點圖。
-- DB Diagram：解析 DBML 資料表、欄位、主鍵與關聯，支援拖曳、縮放與自動排版。
+- DB Diagram：點擊「生成關聯圖」後才解析 DBML，支援 `?>`、`<?` 與 `Records`。圖中只顯示資料表結構與關聯，並支援拖曳、縮放與自動排版。
 - SVG：以工具箱 logo 為範例，支援安全預覽、最佳化、旋轉、翻轉、React／React Native、PNG 與 Data URI 輸出。
 - 分享偵錯：檢查公開網址的 HTTP、重新導向、canonical、Open Graph 與 Twitter；結果自動載入圖片，仍可隱藏。
 - 圖片：在瀏覽器轉換 PNG、JPEG、WebP、ICO、BMP。ICO 包含 16／32／48／64／128／256 px 圖示；保持比例、置中並保留透明背景。BMP 為 24-bit、透明區域轉白底。
