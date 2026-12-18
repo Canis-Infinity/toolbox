@@ -188,3 +188,8 @@ Formatter / converter 輸出以共用 `CodeBlock` 呈現，顯示 language label
 - YAML formatter 使用 Prettier / js-yaml，對高度進階 YAML CST 保留仍需更多 golden tests。
 - JWT 工具只 decode，不 verify signature；UI 會明確提示 decode 不代表有效簽章。
 - MD5 / SHA-1 僅作相容性與 checksum 顯示，不建議用於密碼或安全簽章。
+
+
+### 映像安全更新
+
+建置時更新 Debian 套件，正式容器直接執行 Node.js，不保留 npm、Corepack 或 Yarn。Python 虛擬環境只保留轉檔所需依賴，移除 pip 與 setuptools。定期使用 `docker compose build --pull --no-cache` 刷新安全更新，驗證候選映像後再執行 `docker compose up -d --no-build`。升級 Node.js 時同步更新 Dockerfile 的版本與映像摘要。
