@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { spawn } from "node:child_process";
 import { access, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -9,12 +10,46 @@ import {
   VIDEO_OUTPUTS,
 } from "../file-formats";
 
+const probeSchema = z.object({
+  format: z.object({ format_name: z.string() }),
+  streams: z
+    .array(
+      z.object({
+        codec_type: z.string(),
+        width: z.number().int().optional(),
+        height: z.number().int().optional(),
+      }),
+    )
+    .max(64),
+});
+export function validateMedia(raw: string, expected: string) {
+  const result = probeSchema.safeParse(JSON.parse(raw));
+  if (
+    !result.success ||
+    !result.data.format.format_name.split(",").includes(expected) ||
+    !result.data.streams.some((s) => ["audio", "video"].includes(s.codec_type))
+  )
+    throw new Error("Unsupported media content.");
+  for (const { codec_type, width = 0, height = 0 } of result.data.streams) {
+    if (
+      codec_type === "video" &&
+      (width < 1 ||
+        height < 1 ||
+        width > 8192 ||
+        height > 8192 ||
+        width * height > 32000000)
+    )
+      throw new Error("Invalid video dimensions.");
+  }
+  return result.data.streams;
+}
+
 export function runProcess(
   command: string,
   args: string[],
   input = "",
   timeout = 120_000,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
@@ -32,7 +67,7 @@ export function runProcess(
         const killer = spawn(
           "taskkill",
           ["/pid", String(child.pid), "/T", "/F"],
-          { windowsHide: true, stdio: "ignore" }
+          { windowsHide: true, stdio: "ignore" },
         );
         killer.on("error", () => child.kill("SIGKILL"));
       } else if (child.pid) {
@@ -64,8 +99,8 @@ export function runProcess(
         new Error(
           error.code === "ENOENT"
             ? "Conversion engine is unavailable. Configure the server engine paths or use the supplied Docker image."
-            : "Unable to start conversion engine."
-        )
+            : "Unable to start conversion engine.",
+        ),
       );
     });
     child.on("close", (code) => {
@@ -83,11 +118,11 @@ export function runProcess(
               stderr.includes("Stream map '0:a:0' matches no streams")
                 ? "The source has no audio stream."
                 : stderr.includes("Stream map '0:v:0' matches no streams")
-                ? "The source has no video stream."
-                : stderr.includes("No module named")
-                ? "PDF engine dependencies are unavailable. Install scripts/requirements-files.txt."
-                : "Conversion failed. The file may be damaged, encrypted or unsupported by this format."
-            )
+                  ? "The source has no video stream."
+                  : stderr.includes("No module named")
+                    ? "PDF engine dependencies are unavailable. Install scripts/requirements-files.txt."
+                    : "Conversion failed. The file may be damaged, encrypted or unsupported by this format.",
+            ),
           );
         }
       }
@@ -125,12 +160,24 @@ export async function convertFiles(
     passwords: string[];
     selection?: import("@/lib/file-contract").PageSelection[];
   },
-  signal: AbortSignal
+  signal: AbortSignal,
 ) {
   const outputDir = path.join(dir, "output");
   await mkdir(outputDir);
   const first = files[0],
     ext = extension(first.name);
+  if (options.kind === "document" || options.kind === "pdf") {
+    await runProcess(
+      python(),
+      [
+        path.join(process.cwd(), "scripts/validate-input.py"),
+        ...files.map((file) => file.path),
+      ],
+      "",
+      30000,
+      signal,
+    );
+  }
   if (
     options.kind === "pdf" ||
     (options.kind === "document" && ext === "pdf")
@@ -157,8 +204,8 @@ export async function convertFiles(
       action === "split" || action === "organize-split"
         ? "split-pages.zip"
         : action === "text"
-        ? "document.txt"
-        : "result.pdf";
+          ? "document.txt"
+          : "result.pdf";
     const output = path.join(outputDir, name);
     const raw = await runProcess(
       python(),
@@ -172,7 +219,7 @@ export async function convertFiles(
         selection: options.selection,
       }),
       120_000,
-      signal
+      signal,
     );
     const result = JSON.parse(raw);
     if (action === "inspect") return { info: result as { pages: number[] } };
@@ -188,7 +235,7 @@ export async function convertFiles(
     await mkdir(path.join(profile, "user"), { recursive: true });
     await writeFile(
       path.join(profile, "user/registrymodifications.xcu"),
-      '<?xml version="1.0"?><oor:items xmlns:oor="http://openoffice.org/2001/registry"><item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="MacroSecurityLevel" oor:op="fuse"><value>3</value></prop></item><item oor:path="/org.openoffice.Office.Common/Load"><prop oor:name="UpdateDocMode" oor:op="fuse"><value>0</value></prop></item></oor:items>'
+      '<?xml version="1.0"?><oor:items xmlns:oor="http://openoffice.org/2001/registry"><item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="MacroSecurityLevel" oor:op="fuse"><value>3</value></prop></item><item oor:path="/org.openoffice.Office.Common/Load"><prop oor:name="UpdateDocMode" oor:op="fuse"><value>0</value></prop></item></oor:items>',
     );
     let inputPath = first.path;
     if (ext === "md") {
@@ -211,14 +258,14 @@ export async function convertFiles(
       ],
       "",
       120_000,
-      signal
+      signal,
     );
     const outputs = (await readdir(outputDir)).filter(
-      (file) => extension(file) === options.target
+      (file) => extension(file) === options.target,
     );
     if (outputs.length !== 1)
       throw new Error(
-        "No output was produced. Check whether this document is encrypted or unsupported."
+        "No output was produced. Check whether this document is encrypted or unsupported.",
       );
     if (options.target === "html") {
       const archive = path.join(dir, "converted-html.zip");
@@ -232,7 +279,7 @@ export async function convertFiles(
         ],
         "",
         30_000,
-        signal
+        signal,
       );
       return { path: archive, name: "converted-html.zip" };
     }
@@ -263,6 +310,26 @@ export async function convertFiles(
       ogg: "ogg",
       flac: "flac",
     };
+    const probe = await runProcess(
+      process.env.FFPROBE_PATH || "ffprobe",
+      [
+        "-v",
+        "error",
+        "-protocol_whitelist",
+        "file,pipe",
+        "-max_pixels",
+        "32000000",
+        "-show_entries",
+        "format=format_name:stream=codec_type,width,height",
+        "-of",
+        "json",
+        first.path,
+      ],
+      "",
+      20000,
+      signal,
+    );
+    const streams = validateMedia(probe, inputFormats[ext]);
     const formats: Record<string, string[]> = {
       mp4: [
         "-c:v",
@@ -301,8 +368,15 @@ export async function convertFiles(
     const name = `converted.${options.target}`,
       output = path.join(outputDir, name);
     const audioOnly = ["mp3", "wav", "ogg", "flac", "aac"].includes(
-      options.target
+      options.target,
     );
+    if (
+      options.target === "gif" &&
+      !streams.some((s) => s.codec_type === "video")
+    )
+      throw new Error("The source has no video stream.");
+    if (audioOnly && !streams.some((s) => s.codec_type === "audio"))
+      throw new Error("The source has no audio stream.");
     await runProcess(
       process.env.FFMPEG_PATH || "ffmpeg",
       [
@@ -313,6 +387,8 @@ export async function convertFiles(
         "-y",
         "-protocol_whitelist",
         "file,pipe",
+        "-max_pixels",
+        "32000000",
         "-f",
         inputFormats[ext],
         "-i",
@@ -332,7 +408,7 @@ export async function convertFiles(
       ],
       "",
       180_000,
-      signal
+      signal,
     );
     return { path: output, name };
   }

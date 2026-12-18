@@ -190,6 +190,10 @@ Formatter / converter 輸出以共用 `CodeBlock` 呈現，顯示 language label
 - MD5 / SHA-1 僅作相容性與 checksum 顯示，不建議用於密碼或安全簽章。
 
 
+### 轉檔隔離與限流
+
+正式站需同時部署 web 目標的 toolbox 與 worker 服務。網站只綁定 127.0.0.1:6011，透過唯讀共享目錄中的 Unix socket 與 worker 通訊。worker 無外部網路、根檔案系統唯讀、暫存上限 768 MiB。正式模式缺少轉檔服務會回傳 503。部署 deploy/toolbox.conf 到 Nginx 的 http 包含目錄，測試後重載。API 每來源 IP 每秒 5 次、突發 30 次、並行 16；轉檔另限每分鐘 30 次、突發 12 次、並行 4，超出回傳 429。檔案限制詳見 docs/file-tools.md。
+
 ### 映像安全更新
 
 基底映像採用 Node.js 24 與 Debian 13（Trixie）Slim。建置時更新 Debian 套件，正式容器直接執行 Node.js，不保留 npm、Corepack 或 Yarn。Python 虛擬環境只保留轉檔所需依賴，移除 pip 與 setuptools。定期使用 `docker compose build --pull --no-cache` 刷新安全更新，驗證候選映像後再執行 `docker compose up -d --no-build`。升級 Node.js 時同步更新 Dockerfile 的版本與映像摘要。

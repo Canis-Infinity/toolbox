@@ -2,6 +2,7 @@ services:
   toolbox:
     build:
       context: .
+      target: web
       args:
         VCS_REF: ${TOOLBOX_REVISION:-unknown}
     image: iistw-toolbox:local
@@ -12,14 +13,45 @@ services:
       NEXT_TELEMETRY_DISABLED: 1
       PORT: 6011
       NEXT_PUBLIC_SITE_URL: https://toolbox.iistw.com
-      PYTHON_PATH: /opt/file-tools/bin/python
-      LIBREOFFICE_PATH: /usr/bin/soffice
-      FFMPEG_PATH: /usr/bin/ffmpeg
+    depends_on:
+      worker:
+        condition: service_healthy
+    volumes:
+      - conversion:/socket:ro
+    cap_drop: [ALL]
     ports:
-      - "6011:6011"
+      - "127.0.0.1:6011:6011"
     restart: unless-stopped
     mem_limit: 2g
     cpus: 2
     pids_limit: 256
     security_opt:
       - no-new-privileges:true
+
+  worker:
+    build:
+      context: .
+      target: worker
+    container_name: iistw-toolbox-worker
+    init: true
+    network_mode: none
+    read_only: true
+    volumes:
+      - conversion:/socket
+    tmpfs:
+      - /tmp:size=768m,mode=1777,nosuid,nodev,noexec
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get({socketPath:process.env.CONVERSION_SOCKET,path:'/health'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+volumes:
+  conversion:
